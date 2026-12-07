@@ -1,0 +1,120 @@
+SET search_path TO public;
+
+--Membuat Tabel WORKFORCE--
+CREATE TABLE WORKFORCE (
+    WorkforceID CHAR(5) PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    ID_Number VARCHAR(20) NOT NULL UNIQUE
+);
+
+--Membuat Tabel MANAGER--
+CREATE TABLE MANAGER (
+    ManagerID CHAR(5) NOT NULL PRIMARY KEY,
+    WorkforceID CHAR(5) NOT NULL UNIQUE,
+    FOREIGN KEY (WorkforceID) REFERENCES WORKFORCE(WorkforceID)
+);
+
+--Membuat Tabel STAFF--
+CREATE TABLE STAFF (
+    StaffID CHAR(5) NOT NULL PRIMARY KEY,
+    WorkforceID CHAR(5) NOT NULL UNIQUE,
+    ManagerID CHAR(5) NOT NULL,
+    FOREIGN KEY (WorkforceID) REFERENCES WORKFORCE(WorkforceID),
+    FOREIGN KEY (ManagerID) REFERENCES MANAGER(ManagerID)
+);
+
+--Membuat Tabel CUSTOMER--
+CREATE TABLE CUSTOMER (
+    CustomerID CHAR(5) NOT NULL PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Customer_Number VARCHAR(15) NOT NULL UNIQUE CHECK (Customer_Number ~ '^[0-9]+$')
+);
+
+--Membuat Tabel RESERVATION--
+CREATE TABLE RESERVATION (
+    ReservationID VARCHAR(10) NOT NULL PRIMARY KEY,
+    Event VARCHAR(100),
+    Reservation_Date DATE NOT NULL,
+    Start_Time TIME NOT NULL,
+    End_Time TIME NOT NULL CHECK (End_Time > Start_Time),
+    Guest_Count INT NOT NULL CHECK (Guest_Count > 0),
+    Reservation_Status VARCHAR(10) NOT NULL DEFAULT 'Pending' CHECK (Reservation_Status IN ('Pending', 'Confirmed', 'Cancelled')),
+    CustomerID CHAR(5) NOT NULL,
+    ManagerID CHAR(5) NOT NULL,
+    WorkforceID CHAR(5) NOT NULL,
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER(CustomerID),
+    FOREIGN KEY (ManagerID) REFERENCES MANAGER(ManagerID),
+    FOREIGN KEY (WorkforceID) REFERENCES WORKFORCE(WorkforceID)
+);
+
+ALTER TABLE reservation
+ALTER COLUMN reservationid TYPE varchar(10);
+
+--Membuat Tabel DEPOSIT--
+CREATE TABLE DEPOSIT (
+    DepositID CHAR(5) NOT NULL PRIMARY KEY,
+    Deposit_Status VARCHAR(20) NOT NULL DEFAULT 'Unpaid' CHECK (Deposit_Status IN ('Unpaid', 'Paid', 'Refunded')),
+    Deposit_Amount INT NOT NULL DEFAULT 0 CHECK (Deposit_Amount >= 0),
+    ReservationID VARCHAR(10) NOT NULL UNIQUE,
+    CustomerID CHAR(5) NOT NULL,
+    WorkforceID CHAR(5) NOT NULL,
+    FOREIGN KEY (ReservationID) REFERENCES RESERVATION(ReservationID) ON DELETE CASCADE,
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER(CustomerID),
+    FOREIGN KEY (WorkforceID) REFERENCES WORKFORCE(WorkforceID)
+);
+
+--Membuat Tabel RESERVATION_TYPE--
+CREATE TABLE RESERVATION_TYPE (
+    ReservationTypeID CHAR(5) NOT NULL PRIMARY KEY,
+    Type_Name VARCHAR(20) NOT NULL CHECK (Type_Name IN ('Dine-in', 'Event', 'Meeting')),
+    ReservationID VARCHAR(10) NOT NULL UNIQUE,
+    FOREIGN KEY (ReservationID) REFERENCES RESERVATION(ReservationID) ON DELETE CASCADE
+);
+
+--Membuat Tabel RESERVATION_PLACE--
+CREATE TABLE RESERVATION_PLACE (
+    ReservationPlaceID CHAR(5) NOT NULL PRIMARY KEY,
+    Place_Name VARCHAR(30) NOT NULL CHECK (Place_Name IN ('Indoor', 'Outdoor', 'VIP Room')),
+    ReservationID VARCHAR(10) NOT NULL UNIQUE,
+    FOREIGN KEY (ReservationID) REFERENCES RESERVATION(ReservationID) ON DELETE CASCADE
+);
+
+--WORKFORCE--
+INSERT INTO WORKFORCE VALUES
+('W0001', 'Budi Utomo', '3201010101010001'),
+('W0002', 'Kiara Laylatul', '3201010101010002'),
+('W0003', 'Arian Utama', '3201010101010003');
+
+--MANAGER--
+INSERT INTO MANAGER VALUES
+('M0001', 'W0001');
+
+--STAFF--
+INSERT INTO STAFF VALUES
+('S0001', 'W0002', 'M0001'),
+('S0002', 'W0003', 'M0001');
+
+--CUSTOMER--
+INSERT INTO CUSTOMER VALUES
+('C0001', 'Rizky Putra', '081234567801'),
+('C0002', 'Sari Melati', '081234567802');
+
+--RESERVATION--
+INSERT INTO RESERVATION VALUES
+('R000000001', 'Ulang Tahun', '2026-11-20', '18:00:00', '21:00:00', 15, 'Confirmed', 'C0001', 'M0001', 'W0002'),
+('R000000002', NULL, '2026-11-21', '12:00:00', '14:00:00', 4, 'Pending', 'C0002', 'M0001', 'W0003');
+
+--DEPOSIT--
+INSERT INTO DEPOSIT VALUES
+('D0001', 'Paid', 500000, 'R000000001', 'C0001', 'W0002');
+('D0002', 'Unpaid', 100000, 'R000000002', 'C0002', 'W0003');
+
+--RESERVATION_TYPE--
+INSERT INTO RESERVATION_TYPE VALUES
+('T0001', 'Event', 'R000000001'),
+('T0002', 'Dine-in', 'R000000002');
+
+--RESERVATION_PLACE--
+INSERT INTO RESERVATION_PLACE VALUES
+('P0001', 'VIP Room', 'R000000001')
+('P0002', 'Outdoor', 'R000000002');
